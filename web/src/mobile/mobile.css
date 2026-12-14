@@ -1,0 +1,1383 @@
+/* =============================================================================
+   Mobile app — Liquid Glass
+   -----------------------------------------------------------------------------
+   The phone layout wears the same Liquid Glass as the desktop: it reads the
+   desktop skin's tokens (styles/glass.css: wallpaper, materials, rims, sheen,
+   Apple's system palette, label steps) instead of defining its own, so the
+   two always match, in light and in dark.
+
+   Everything is scoped to html[data-layout="mobile"] (set by MobileApp) and
+   uses its own m-* classes, so the desktop is untouched.
+
+   Layers, back to front:
+     .m-wall       the wallpaper, on a fixed layer (iOS Safari ignores the
+                   desktop's background-attachment: fixed)
+     .m-app        content: glass panels and cards (--m-mat + rim + sheen)
+     chrome        header and the floating dock (thicker, brighter glass)
+     sheets        a thick material over a scrim
+
+   With the classic skin the same layout falls back to the original cream,
+   navy and gold, with opaque panels.
+   ========================================================================== */
+
+/* ---- Tokens: classic skin (opaque fallback) ------------------------------ */
+html[data-layout="mobile"] {
+  --m-wall: #f5f3ef;
+  --m-mat: #ffffff;
+  --m-mat-thin: rgba(255, 255, 255, 0.85);
+  --m-mat-thick: rgba(250, 249, 246, 0.97);
+  --m-rim: rgba(10, 25, 49, 0.08);
+  --m-rim-top: rgba(255, 255, 255, 0);
+  --m-sheen: transparent;
+  --m-sheen-2: transparent;
+  --m-blur: 0px;
+  --m-blur-chrome: 18px;
+  --m-sat: 100%;
+  --m-lift: 0 1px 2px rgba(10, 25, 49, 0.06), 0 6px 18px rgba(10, 25, 49, 0.06);
+  --m-lift-lg: 0 14px 36px rgba(10, 25, 49, 0.16);
+  --m-chrome-top: rgba(245, 243, 239, 0.94);
+  --m-chrome-bottom: rgba(245, 243, 239, 0.88);
+  --m-chrome-rim: rgba(255, 255, 255, 0);
+  --m-chrome-base: transparent;
+  --m-sep: rgba(10, 25, 49, 0.1);
+  --m-fill: rgba(10, 25, 49, 0.05);
+  --m-fill-2: rgba(10, 25, 49, 0.1);
+  --m-scrim: rgba(10, 25, 49, 0.36);
+
+  --m-text: #0a1931;
+  --m-text-2: #4a5568;
+  --m-text-3: #636977; /* >= 4.6:1 on cream, white and the tray (#7B8190 was 3.5:1) */
+  --m-accent: #0a1931;
+  --m-on-accent: #c9a96e; /* navy + gold: the brand pair, as on the desktop */
+  --m-warm: #c9a96e;
+  --m-on-warm: #0a1931;
+  --m-gold: #9a7a3f;
+  --m-red: #c9302c;
+  --m-orange: #b06a00;
+  --m-amber: #b06a00;
+  --m-green: #1a8f5a;
+  --m-blue: #2459c9;
+  --m-indigo: #4b4fc4;
+  --m-purple: #7d4bc7;
+  --m-teal: #1c8ca3;
+  --m-grey: #8a8f99;
+  color-scheme: light;
+}
+
+/* ---- Tokens: Liquid Glass (both appearances, via glass.css) -------------- */
+html[data-layout="mobile"][data-skin="glass"] {
+  --m-wall: var(--wallpaper);
+  --m-mat: var(--mat-regular);
+  --m-mat-thin: var(--mat-thin);
+  --m-mat-thick: color-mix(in srgb, var(--canvas) 90%, transparent);
+  /* Chrome that content scrolls under: the desktop chrome film over a
+     darkened (or, in light, whitened) base, so text behind it cannot read
+     through. */
+  --m-chrome-base: color-mix(in srgb, var(--canvas) 70%, transparent);
+  --m-rim: var(--rim);
+  --m-rim-top: var(--rim-top);
+  --m-sheen: var(--sheen);
+  --m-sheen-2: var(--sheen-2);
+  --m-blur: var(--blur-tile);
+  --m-blur-chrome: var(--blur-chrome);
+  --m-sat: var(--sat);
+  --m-lift: var(--lift-sm);
+  --m-lift-lg: var(--lift);
+  --m-chrome-top: var(--chrome-top);
+  --m-chrome-bottom: var(--chrome-bottom);
+  --m-chrome-rim: var(--chrome-rim);
+  --m-sep: var(--separator);
+  --m-fill: var(--fill-3);
+  --m-fill-2: var(--fill-2);
+  --m-scrim: var(--scrim);
+
+  --m-text: var(--label);
+  --m-text-2: var(--label-2);
+  --m-text-3: var(--label-3); /* faded to 80% it fell to 3.8:1 on light glass */
+  --m-accent: var(--ios-blue);
+  --m-on-accent: #ffffff;
+  --m-warm: var(--ios-orange);
+  --m-on-warm: var(--on-warm);
+  --m-gold: var(--ios-orange);
+  --m-red: var(--ios-red);
+  --m-orange: var(--ios-orange);
+  --m-amber: var(--ios-yellow);
+  --m-green: var(--ios-green);
+  --m-blue: var(--ios-blue);
+  --m-indigo: var(--ios-indigo);
+  --m-purple: var(--ios-purple);
+  --m-teal: var(--ios-teal);
+  --m-grey: var(--ios-gray);
+}
+
+html[data-layout="mobile"] { --m-chrome-solid: #f5f3ef; }
+html[data-layout="mobile"][data-skin="glass"] { --m-chrome-solid: var(--canvas); }
+
+/* Names the components use inline, kept as aliases. */
+html[data-layout="mobile"] {
+  --m-surface: var(--m-mat);
+  --m-surface-2: var(--m-fill);
+  --m-surface-3: var(--m-fill-2);
+  --m-line: var(--m-sep);
+  --m-line-strong: var(--m-fill-2);
+  --m-gold-fill: var(--m-warm);
+  --m-green-soft: color-mix(in srgb, var(--m-green) 18%, transparent);
+  --m-red-soft: color-mix(in srgb, var(--m-red) 16%, transparent);
+  --m-gold-soft: color-mix(in srgb, var(--m-warm) 18%, transparent);
+  --m-accent-soft: color-mix(in srgb, var(--m-accent) 18%, transparent);
+  /* The accent as a fill behind on-accent text (chosen pill/segment, primary
+     buttons): Glass uses its deeper fill step so white labels clear 4.5:1. */
+  --m-accent-fill: var(--accent-fill, var(--m-accent));
+}
+
+/* ---- Page ------------------------------------------------------------------ */
+html[data-layout="mobile"],
+html[data-layout="mobile"] body {
+  overscroll-behavior-y: none;
+}
+html[data-layout="mobile"] body {
+  background: transparent !important;
+}
+/* Keyboard focus scrolled into view must clear the sticky header and the
+   floating tab bar. */
+html[data-layout="mobile"] {
+  scroll-padding-top: calc(env(safe-area-inset-top) + 70px);
+  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.m-wall {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--m-wall);
+  background-color: var(--canvas, #f5f3ef);
+  pointer-events: none;
+}
+.m-app {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  color: var(--m-text);
+  font-family: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing: antialiased;
+}
+.m-app *:focus-visible,
+.m-sheet *:focus-visible {
+  outline: 2px solid var(--m-accent);
+  outline-offset: 2px;
+}
+/* Text fields show focus with the caret (and their own ring), not an outline. */
+.m-app textarea:focus-visible,
+.m-app input:focus-visible,
+.m-sheet textarea:focus-visible,
+.m-sheet input:focus-visible { outline: none; }
+.m-app button,
+.m-sheet button {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.m-display {
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  letter-spacing: 0.06em;
+}
+
+/* ---- The material ----------------------------------------------------------
+   One recipe for every raised surface: a film, a blur of the wallpaper behind
+   it, a bright hairline along the top, a soft rim, and a diagonal sheen. */
+.m-glass,
+.m-panel,
+.m-card,
+.m-project {
+  position: relative;
+  background-color: var(--m-mat);
+  box-shadow:
+    var(--m-lift),
+    inset 0 1px 0 0 var(--m-rim-top),
+    inset 0 0 0 1px var(--m-rim);
+  border-radius: 22px;
+}
+.m-glass::before,
+.m-panel::before,
+.m-card::before,
+.m-project::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(140deg, var(--m-sheen) 0%, var(--m-sheen-2) 18%, transparent 40%);
+  opacity: 0.55;
+}
+
+.m-glass > *,
+.m-panel > * { position: relative; }
+
+/* ---- Header (chrome) --------------------------------------------------------- */
+.m-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: calc(env(safe-area-inset-top) + 8px) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  background: linear-gradient(180deg, var(--m-chrome-top), var(--m-chrome-bottom)), var(--m-chrome-base);
+  -webkit-backdrop-filter: blur(var(--m-blur-chrome)) saturate(var(--m-sat));
+  backdrop-filter: blur(var(--m-blur-chrome)) saturate(var(--m-sat));
+  box-shadow: inset 0 -1px 0 0 var(--m-sep);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.m-header__logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--m-warm);
+  font-family: "Cinzel", serif;
+  font-size: 15px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--m-fill);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-warm) 70%, transparent);
+}
+.m-header__logo img { width: 100%; height: 100%; object-fit: cover; }
+.m-header__title { flex: 1; min-width: 0; }
+.m-header__title h1 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.m-header__title h1.m-display {
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--m-warm);
+}
+.m-header__title p {
+  font-size: 11.5px;
+  color: var(--m-text-3);
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.m-iconbtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--m-text);
+  background: var(--m-fill);
+  box-shadow: inset 0 0 0 1px var(--m-sep);
+  flex-shrink: 0;
+}
+.m-iconbtn:active { transform: scale(0.92); }
+
+/* ---- Avatars --------------------------------------------------------------- */
+.m-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--canvas, #fff) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.m-avatar--lg { width: 36px; height: 36px; font-size: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.m-avatars { display: inline-flex; }
+.m-avatars .m-avatar + .m-avatar { margin-left: -7px; }
+
+/* ---- Dock: the floating tab bar ---------------------------------------------
+   One glass capsule: two tabs, the add button raised in the middle, two tabs.
+   Every tab gets the same width (57 px or more even on a 320 px phone), the
+   badge hangs off the icon, and the whole bar steps aside while you type. */
+.m-dock {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  z-index: 40;
+  max-width: 520px;
+  margin: 0 auto;
+  transition: transform 0.25s ease, opacity 0.2s ease;
+}
+html[data-typing] .m-dock {
+  transform: translateY(calc(100% + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+.m-tabbar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  height: 64px;
+  padding: 0 4px;
+  border-radius: 32px;
+  background: linear-gradient(180deg, var(--m-chrome-top), var(--m-chrome-bottom)), var(--m-chrome-base);
+  -webkit-backdrop-filter: blur(24px) saturate(var(--m-sat));
+  backdrop-filter: blur(24px) saturate(var(--m-sat));
+  box-shadow:
+    var(--m-lift-lg),
+    inset 0 1px 0 0 var(--m-chrome-rim),
+    inset 0 0 0 1px var(--m-rim);
+}
+.m-tab {
+  position: relative;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  color: var(--m-text-2);
+  border-radius: 28px;
+}
+.m-tab__icon { position: relative; display: grid; place-items: center; }
+.m-tab__label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+.m-tab[aria-current="page"] { color: var(--m-accent); }
+.m-tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 4px 2px;
+  border-radius: 24px;
+  background: var(--m-accent-soft);
+  z-index: -1;
+}
+.m-tab:active { transform: scale(0.93); }
+.m-tab__badge {
+  position: absolute;
+  top: -5px;
+  left: 14px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--m-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--m-chrome-solid, #0b1020);
+}
+.m-tab--add { gap: 0; }
+.m-tab__plus {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--m-accent-fill);
+  color: var(--m-on-accent);
+  box-shadow:
+    0 8px 20px color-mix(in srgb, var(--m-accent) 45%, transparent),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.m-tab--add:active { transform: scale(0.9); }
+
+/* The header's menu button: your avatar, with a dots badge that says
+   "everything else is in here" (More). */
+.m-menubtn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin: -4px -6px -4px 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--m-text);
+  flex-shrink: 0;
+}
+.m-menubtn .m-avatar--lg { box-shadow: 0 0 0 2px var(--m-sep); }
+.m-menubtn[aria-current="page"] .m-avatar--lg { box-shadow: 0 0 0 2px var(--m-accent); }
+.m-menubtn > svg {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--m-fill);
+}
+.m-menubtn__dots {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--m-accent);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--m-chrome-solid, #0b1020);
+}
+.m-menubtn:active { transform: scale(0.92); }
+
+/* A 44 px touch area around a small visual control (checks, ×). */
+.m-hit {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px;
+  color: var(--m-text-3);
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.m-hit:active { transform: scale(0.88); }
+.m-hit--check { margin: -10px -8px -10px -10px; }
+
+/* iPhone status bar (installed app): its text is always white, so in light
+   appearance the strip behind it gets a dark tint. Zero height elsewhere. */
+.m-sbscrim {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  z-index: 50;
+  pointer-events: none;
+  display: none;
+}
+@media (display-mode: standalone) {
+  html[data-layout="mobile"][data-appearance="light"] .m-sbscrim,
+  html[data-layout="mobile"]:not([data-skin="glass"]) .m-sbscrim {
+    display: block;
+    background: linear-gradient(180deg, rgba(11, 16, 32, 0.78), rgba(11, 16, 32, 0.55));
+  }
+}
+
+/* ---- Page scaffolding ------------------------------------------------------ */
+.m-page {
+  padding: 14px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+}
+.m-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--m-text-3);
+  margin: 6px 2px 0;
+}
+.m-greeting {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  margin: 2px 2px 0;
+}
+/* --m-gold, the text step of the warm accent: --m-warm (#C9A96E) is a fill
+   colour and read 2:1 as text on cream. */
+.m-greeting em { font-style: normal; color: var(--m-gold); }
+.m-sub { color: var(--m-text-3); font-size: 13px; margin: 0 2px; line-height: 1.4; }
+.m-h2 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--m-text-2);
+  margin: 24px 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-h2:first-child { margin-top: 4px; }
+.m-h2 .m-count {
+  letter-spacing: 0;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--m-fill);
+  color: var(--m-text-2);
+}
+.m-h2 .m-link {
+  margin-left: auto;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--m-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0 10px;
+  margin: -12px -10px -12px auto;
+}
+.m-empty {
+  text-align: center;
+  color: var(--m-text-3);
+  font-size: 14px;
+  padding: 26px 14px;
+  border-radius: 22px;
+  background: var(--m-fill);
+  box-shadow: inset 0 0 0 1px var(--m-sep);
+}
+.m-stack > * + * { margin-top: 10px; }
+
+/* ---- Grouped lists (Settings-style) ------------------------------------------ */
+.m-list { overflow: hidden; }
+.m-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  width: 100%;
+  text-align: left;
+  color: var(--m-text);
+  min-height: 52px;
+}
+.m-list > .m-row + .m-row::after,
+.m-list > .m-sub-row + .m-sub-row::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 58px;
+  height: 1px;
+  background: var(--m-sep);
+}
+.m-list > .m-sub-row + .m-sub-row::after { left: 48px; }
+.m-list.m-list--flat > .m-row + .m-row::after { left: 14px; }
+.m-row:active { background: var(--m-fill); }
+.m-row__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--tile, var(--m-accent));
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.m-row__main { flex: 1; min-width: 0; }
+.m-row__title { font-weight: 600; font-size: 15.5px; display: block; }
+.m-row__hint { font-size: 12.5px; color: var(--m-text-3); margin-top: 1px; display: block; }
+.m-row__end {
+  color: var(--m-text-3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  min-width: 0;
+  justify-content: flex-end;
+}
+.m-row__value {
+  color: var(--m-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* ---- Stat tiles ------------------------------------------------------------ */
+.m-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.m-stat { padding: 12px; text-align: left; color: var(--m-text); }
+.m-stat > * { position: relative; }
+.m-stat__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--tile, var(--m-accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.m-stat__v { font-size: 28px; font-weight: 800; line-height: 1; margin-top: 10px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.m-stat__k { font-size: 12px; color: var(--m-text-2); margin-top: 4px; font-weight: 600; }
+
+/* ---- Task card --------------------------------------------------------------- */
+.m-swipe {
+  position: relative;
+  border-radius: 22px;
+  isolation: isolate;
+}
+.m-swipe__under {
+  position: absolute;
+  inset: 1px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  font-weight: 700;
+  font-size: 14px;
+  gap: 8px;
+  z-index: -1;
+  color: #fff;
+}
+.m-swipe__under--done { background: var(--m-green); justify-content: flex-start; }
+.m-swipe__under--move { background: var(--m-accent-fill); justify-content: flex-end; }
+.m-card {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 14px 13px 12px;
+  color: var(--m-text);
+  touch-action: pan-y;
+}
+.m-card > * { position: relative; }
+.m-card__body { flex: 1; min-width: 0; }
+.m-card--done .m-card__title { color: var(--m-text-3); text-decoration: line-through; text-decoration-color: var(--m-text-3); }
+/* The title is the card's "open" button: it looks like the title, and the
+   whole card draws the focus ring (the card's tap opens it anyway). */
+.m-card__open {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  background: none;
+  padding: 0;
+}
+.m-app .m-card__open:focus-visible { outline: none; }
+.m-card:has(.m-card__open:focus-visible) {
+  outline: 2px solid var(--m-accent);
+  outline-offset: 2px;
+}
+.m-card__title {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.005em;
+}
+.m-card__desc {
+  font-size: 13.5px;
+  color: var(--m-text-2);
+  margin-top: 2px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.m-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+.m-card__meta .m-avatars { margin-left: auto; }
+
+/* The Reminders-style check: its ring carries the priority colour. */
+.m-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--ring, var(--m-text-3));
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: transparent;
+  background: transparent;
+  margin-top: -1px;
+}
+.m-check[aria-checked="true"],
+.m-hit[aria-checked="true"] > .m-check {
+  background: var(--m-green);
+  border-color: var(--m-green);
+  color: #fff;
+}
+.m-check:active { transform: scale(0.88); }
+
+/* ---- Chips: the system colour at low alpha, the colour itself as text ------ */
+.m-chip {
+  --c: var(--m-text-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-chip--red { --c: var(--m-red); }
+.m-chip--amber { --c: var(--m-orange); }
+.m-chip--green { --c: var(--m-green); }
+.m-chip--gold { --c: var(--m-warm); }
+.m-chip--blue { --c: var(--m-accent); }
+.m-chip__dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+
+/* ---- Pills and segmented controls ------------------------------------------ */
+.m-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 3px 16px 6px;
+  scroll-padding: 0 16px;
+}
+.m-pills::-webkit-scrollbar { display: none; }
+.m-pill {
+  flex-shrink: 0;
+  height: 44px; /* a finger's 44 pt (Apple HIG); was 40 */
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--m-text);
+  background-color: var(--m-mat-thin);
+  box-shadow: inset 0 1px 0 0 var(--m-rim-top), inset 0 0 0 1px var(--m-rim);
+}
+.m-pill[aria-pressed="true"],
+.m-pill[aria-selected="true"] {
+  background-color: var(--m-accent-fill);
+  color: var(--m-on-accent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--m-accent) 35%, transparent), inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
+}
+.m-pill__n {
+  font-size: 11.5px;
+  font-weight: 700;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--m-fill);
+  color: var(--m-text-2);
+}
+.m-pill[aria-selected="true"] .m-pill__n,
+.m-pill[aria-pressed="true"] .m-pill__n { background: rgba(255, 255, 255, 0.25); color: inherit; }
+
+.m-seg {
+  display: flex;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--m-fill);
+  box-shadow: inset 0 0 0 1px var(--m-sep);
+  gap: 2px;
+}
+.m-seg button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--m-text-2);
+  white-space: nowrap;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+/* The chosen segment is the accent fill, the same "chosen" as the pills
+   above and every tab and segmented control on the desktop
+   (styles/controls.css): navy + gold in Classic, systemBlue + white in Glass. */
+.m-seg button[aria-pressed="true"] {
+  background: var(--m-accent-fill);
+  color: var(--m-on-accent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--m-accent) 30%, transparent), inset 0 1px 0 0 rgba(255, 255, 255, 0.3);
+}
+
+/* ---- Board pager ----------------------------------------------------------- */
+.m-pager {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  overscroll-behavior-x: contain;
+}
+.m-pager::-webkit-scrollbar { display: none; }
+.m-pager__page {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 4px 16px 8px;
+  min-height: 50vh;
+}
+.m-colhead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 10px 4px 12px;
+}
+.m-colhead h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.m-colhead span { color: var(--m-text-3); font-size: 13px; }
+.m-dots { display: flex; justify-content: center; gap: 6px; margin: 6px 0 0; }
+.m-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--m-fill-2); transition: width 0.2s, background 0.2s; }
+.m-dots span[data-on="true"] { width: 18px; background: var(--m-accent); }
+
+.m-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--m-fill);
+  box-shadow: inset 0 0 0 1px var(--m-sep);
+  color: var(--m-text-3);
+  margin-bottom: 10px;
+}
+.m-search input { flex: 1; min-width: 0; outline: none; font-size: 16px; }
+
+/* ---- Sheets ------------------------------------------------------------------ */
+.m-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--m-scrim);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: m-fade 0.22s ease;
+}
+.m-sheet {
+  position: fixed;
+  left: 6px;
+  right: 6px;
+  bottom: calc(6px + var(--m-kb, 0px));
+  z-index: 61;
+  max-height: calc(var(--m-vvh, 100dvh) - env(safe-area-inset-top) - 30px);
+  transition: bottom 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  color: var(--m-text);
+  border-radius: 32px;
+  background: var(--m-mat-thick);
+  -webkit-backdrop-filter: blur(var(--m-blur-chrome)) saturate(var(--m-sat));
+  backdrop-filter: blur(var(--m-blur-chrome)) saturate(var(--m-sat));
+  box-shadow:
+    0 -10px 50px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 0 var(--m-chrome-rim),
+    inset 0 0 0 1px var(--m-rim);
+  animation: m-rise 0.32s cubic-bezier(0.2, 0.9, 0.25, 1);
+  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  font-size: 15px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+.m-sheet:focus { outline: none; }
+.m-row__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.m-sheet--full { height: calc(var(--m-vvh, 100dvh) - env(safe-area-inset-top) - 30px); }
+.m-sheet__tint {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 240px;
+  pointer-events: none;
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--tint) 40%, transparent), transparent 70%);
+}
+.m-sheet__grab {
+  position: relative;
+  padding: 8px 0 2px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  flex-shrink: 0;
+}
+.m-sheet__grab::before {
+  content: "";
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--m-fill-2);
+}
+.m-sheet__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px 10px;
+  flex-shrink: 0;
+  touch-action: none;
+  min-height: 52px;
+}
+.m-sheet__head h3 {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.m-sheet__head .m-spacer { flex: 1; }
+/* With buttons on the right the title moves left and takes the free space. */
+.m-sheet__head h3.m-sheet__title--start {
+  position: static;
+  flex: 1;
+  text-align: left;
+  padding-left: 6px;
+}
+.m-sheet__head h3.m-sheet__title--start + .m-spacer { display: none; }
+.m-sheet__body {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 16px calc(24px + env(safe-area-inset-bottom));
+  flex: 1;
+  -webkit-overflow-scrolling: touch;
+}
+@keyframes m-rise { from { transform: translateY(105%); } to { transform: translateY(0); } }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- Fields ------------------------------------------------------------------- */
+.m-field { margin-top: 20px; }
+.m-label,
+.m-field > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--m-text-3);
+  margin: 0 6px 8px;
+}
+.m-input,
+.m-textarea {
+  width: 100%;
+  border-radius: 16px;
+  padding: 13px 14px;
+  font-size: 16px;
+  outline: none;
+  font-family: inherit;
+}
+.m-textarea { resize: none; line-height: 1.45; min-height: 50px; }
+.m-title-input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+  resize: none;
+  padding: 0 4px;
+  font-family: inherit;
+}
+
+.m-btn {
+  height: 50px;
+  border-radius: 25px;
+  padding: 0 20px;
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--m-text);
+  background: var(--m-mat-thin);
+  box-shadow: inset 0 1px 0 0 var(--m-rim-top), inset 0 0 0 1px var(--m-rim);
+}
+.m-btn:active { transform: scale(0.97); }
+.m-btn--primary {
+  background: var(--m-accent-fill);
+  color: var(--m-on-accent);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--m-accent) 35%, transparent), inset 0 1px 0 0 rgba(255, 255, 255, 0.4);
+}
+.m-btn--done {
+  background: var(--m-green);
+  color: #fff;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--m-green) 30%, transparent), inset 0 1px 0 0 rgba(255, 255, 255, 0.4);
+}
+.m-btn--danger { color: var(--m-red); }
+.m-btn--ghost { background: transparent; box-shadow: inset 0 0 0 1.5px var(--m-fill-2); -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--m-text-2); }
+.m-btn--block { width: 100%; }
+.m-btn--sm { height: 36px; border-radius: 18px; padding: 0 14px; font-size: 14px; }
+.m-btn:disabled { opacity: 0.4; }
+
+.m-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.m-choice {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
+  font-size: 14.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--m-text);
+  background: var(--m-mat-thin);
+  box-shadow: inset 0 1px 0 0 var(--m-rim-top), inset 0 0 0 1px var(--m-rim);
+}
+.m-choice[aria-pressed="true"] {
+  background: var(--m-accent-fill);
+  color: var(--m-on-accent);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
+}
+
+/* ---- Property tokens (the add sheet) --------------------------------------- */
+.m-tokens { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.m-token {
+  height: 36px;
+  padding: 0 13px 0 11px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--m-text-2);
+  background: var(--m-fill);
+  box-shadow: inset 0 0 0 1px var(--m-sep);
+  max-width: 100%;
+}
+.m-token[data-set="true"] {
+  background: var(--m-accent-soft);
+  color: var(--m-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-accent) 30%, transparent);
+}
+.m-token > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Subtasks ------------------------------------------------------------------ */
+.m-sub-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.m-sub-row .m-check { width: 22px; height: 22px; margin-top: 0; }
+.m-sub-row__text { flex: 1; min-width: 0; font-size: 15.5px; line-height: 1.35; padding-top: 1px; overflow-wrap: anywhere; outline: none; }
+.m-sub-row__text--done { color: var(--m-text-3); text-decoration: line-through; }
+.m-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--m-fill-2);
+  overflow: hidden;
+}
+.m-progress > span { display: block; height: 100%; border-radius: 3px; background: var(--m-green); transition: width 0.3s; }
+
+/* ---- Projects -------------------------------------------------------------- */
+.m-project { display: block; width: 100%; text-align: left; padding: 14px; color: var(--m-text); overflow: hidden; }
+.m-project > * { position: relative; }
+.m-project__top { display: flex; align-items: center; gap: 12px; }
+.m-project__glow {
+  position: absolute !important;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 62%);
+}
+.m-ring { flex-shrink: 0; }
+.m-statusbar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--m-fill-2); margin-top: 12px; gap: 2px; }
+.m-statusbar > span { display: block; height: 100%; }
+
+/* ---- Agenda ---------------------------------------------------------------- */
+.m-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  padding: 6px;
+}
+.m-week > * { position: relative; }
+.m-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  border-radius: 16px;
+  color: var(--m-text-3);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.m-day b {
+  font-size: 17px;
+  color: var(--m-text);
+  font-weight: 700;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.m-day[aria-pressed="true"] b { background: var(--m-accent-fill); color: var(--m-on-accent); box-shadow: 0 4px 12px color-mix(in srgb, var(--m-accent) 40%, transparent); }
+.m-day[data-today="true"]:not([aria-pressed="true"]) b { color: var(--m-red); }
+.m-day__dots { display: flex; gap: 2px; height: 5px; }
+.m-day__dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--m-text-3); }
+
+/* ---- Toast ------------------------------------------------------------------- */
+.m-toast {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(84px + env(safe-area-inset-bottom) + var(--m-kb, 0px));
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 22px;
+  color: var(--m-text);
+  font-size: 14.5px;
+  font-weight: 600;
+  background: var(--m-mat-thick);
+  -webkit-backdrop-filter: blur(var(--m-blur-chrome)) saturate(var(--m-sat));
+  backdrop-filter: blur(var(--m-blur-chrome)) saturate(var(--m-sat));
+  box-shadow: var(--m-lift-lg), inset 0 1px 0 0 var(--m-chrome-rim), inset 0 0 0 1px var(--m-rim);
+  animation: m-rise-sm 0.24s ease;
+}
+/* Over an open sheet there is no tab bar: sit low, above the keyboard if up. */
+html[data-sheet] .m-toast { bottom: calc(12px + env(safe-area-inset-bottom) + var(--m-kb, 0px)); }
+.m-toast span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-toast button {
+  color: var(--m-accent);
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--m-accent-soft);
+}
+@keyframes m-rise-sm { from { transform: translateY(16px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---- Embedded desktop screens (Report, Reflection, Settings, Products) ----- */
+.m-embed { padding: 10px 12px 24px; }
+/* Desktop screens shown on a phone (Reflection, Settings, Report…) keep their
+   32-40 px desktop controls; a finger needs 44 (Apple HIG). Height only, so
+   nothing reflows sideways. */
+.m-embed :is(button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), [role="tab"]) {
+  min-height: 44px;
+}
+.m-embed__bar { display: flex; align-items: center; gap: 10px; padding: 2px 4px 12px; }
+.m-scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+.m-menu-course { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--m-text-3); margin-top: 12px; }
+.m-menu-dish { font-size: 15px; line-height: 1.4; margin-top: 2px; }
+
+/* ---- Fields inside the Glass skin --------------------------------------------
+   glass.css paints every input and textarea; inside the mobile app our own
+   fields win (these selectors are more specific). */
+html[data-layout="mobile"] .m-input,
+html[data-layout="mobile"] .m-textarea {
+  background-color: var(--m-mat-thin);
+  color: var(--m-text);
+  border: 0;
+  box-shadow: inset 0 1px 0 0 var(--m-rim-top), inset 0 0 0 1px var(--m-rim);
+}
+html[data-layout="mobile"] .m-input:focus,
+html[data-layout="mobile"] .m-textarea:focus {
+  background-color: var(--m-mat);
+  box-shadow: inset 0 0 0 2px var(--m-accent);
+}
+html[data-layout="mobile"] .m-title-input,
+html[data-layout="mobile"] .m-title-input:focus,
+html[data-layout="mobile"] .m-sub-row__text,
+html[data-layout="mobile"] .m-sub-row__text:focus,
+html[data-layout="mobile"] .m-search input,
+html[data-layout="mobile"] .m-search input:focus,
+html[data-layout="mobile"] .m-bare,
+html[data-layout="mobile"] .m-bare:focus {
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--m-text);
+}
+html[data-layout="mobile"] .m-app ::placeholder,
+html[data-layout="mobile"] .m-sheet ::placeholder { color: var(--m-text-3) !important; opacity: 1; }
+html[data-layout="mobile"] input[type="date"].m-input { min-height: 50px; -webkit-appearance: none; appearance: none; }
+
+/* ---- Accessibility ---------------------------------------------------------- */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-layout="mobile"][data-skin="glass"] {
+    --m-wall: var(--wallpaper-flat);
+    --m-mat: var(--panel-opaque);
+    --m-mat-thin: var(--panel-opaque);
+    --m-mat-thick: var(--panel-opaque);
+    --m-chrome-top: var(--panel-opaque);
+    --m-chrome-bottom: var(--panel-opaque);
+  }
+  html[data-layout="mobile"] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+html[data-layout="mobile"][data-skin="glass"][data-blur="off"] {
+  --m-wall: var(--wallpaper-flat);
+  --m-mat: var(--panel-opaque);
+  --m-mat-thin: var(--panel-opaque);
+  --m-mat-thick: var(--panel-opaque);
+  --m-chrome-top: var(--panel-opaque);
+  --m-chrome-bottom: var(--panel-opaque);
+}
+html[data-layout="mobile"][data-blur="off"] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .m-sheet, .m-backdrop, .m-toast { animation: none; }
+  .m-progress > span, .m-dots span { transition: none; }
+}
+
+/* Without backdrop blur the chrome would show text through it: thicken it. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-layout="mobile"][data-skin="glass"] {
+    --m-chrome-base: color-mix(in srgb, var(--canvas) 92%, transparent);
+    --m-mat-thick: color-mix(in srgb, var(--canvas) 96%, transparent);
+  }
+}
+
+/* iOS zooms the whole page into any field with text under 16px and does not
+   zoom back out, which leaves the layout (and the tab bar) looking broken.
+   This covers the embedded desktop screens (Settings, Reflection, Report)
+   too. */
+html[data-layout="mobile"] input:not(.m-title-input),
+html[data-layout="mobile"] select,
+html[data-layout="mobile"] textarea:not(.m-title-input) {
+  font-size: 16px !important;
+}
+/* In-row text fields: a full-height touch area. */
+.m-sub-row input.m-sub-row__text,
+.m-sub-row textarea.m-sub-row__text {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  margin-top: -10px;
+  margin-bottom: -10px;
+}
+/* A card's check sits level with the title, not centred on the card. */
+.m-card > .m-hit--check { align-self: flex-start; margin-top: -10px; }
+/* On the Board a sideways swipe scrolls between columns, even over a card. */
+.m-card--noswipe { touch-action: pan-x pan-y; }
+
+/* Several columns side by side when the screen fits them (BoardScreen sets
+   --cols): each column snaps to the left edge as you swipe. */
+.m-pager--multi { padding: 0 10px; scroll-padding: 0 10px; }
+.m-pager--multi .m-pager__page {
+  flex: 0 0 calc(100% / var(--cols, 1));
+  padding: 4px 6px 8px;
+}
+
+/* An iOS-style switch, for a row with role="switch". */
+.m-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: var(--m-fill-2);
+  transition: background 0.2s ease;
+}
+.m-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+[aria-checked="true"] > .m-switch { background: var(--m-green); }
+[aria-checked="true"] > .m-switch::after { transform: translateX(20px); }
+.m-row:disabled { opacity: 0.55; }
+
+/* ---- The small music player (components/MusicPlayer.tsx) ---------------------
+   It floats above the tab bar; <html data-music> says it is there, so every
+   screen can scroll its last card out from under it. */
+html[data-music="mini"] .m-app { padding-bottom: calc(96px + 76px + env(safe-area-inset-bottom)); }
+html[data-music="mini-video"] .m-app { padding-bottom: calc(96px + 300px + env(safe-area-inset-bottom)); }
+
+/* ---- Phone on its side -------------------------------------------------------
+   At 390 px tall the header, the floating bar and the page's own controls left
+   about 70 px for cards. On a short landscape screen the header slims down and
+   the bar drops its labels (still read by screen readers) to 48 px. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .m-header {
+    padding-top: calc(env(safe-area-inset-top) + 4px);
+    padding-bottom: 4px;
+  }
+  .m-tabbar { height: 48px; border-radius: 24px; }
+  .m-tab { height: 44px; gap: 0; border-radius: 22px; }
+  .m-tab__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .m-tab__plus { width: 40px; height: 40px; }
+  .m-dock { max-width: 420px; bottom: calc(4px + env(safe-area-inset-bottom)); }
+  .m-app { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+
+/* Colour intensity slider (Altro → Aspetto): a full-width track, 44 px tall
+   for a thumb, and the reset pill beside it. */
+.m-color { display: flex; align-items: center; gap: 10px; }
+.m-color input[type="range"] { flex: 1; min-height: 44px; accent-color: var(--m-accent-fill); }
+.m-color .m-pill:disabled { opacity: 0.45; }
+
+/* A highlighted ("In evidenza") task: an orange bar down its left edge. */
+.m-card--pinned { position: relative; }
+.m-card--pinned::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--m-orange);
+  pointer-events: none;
+}

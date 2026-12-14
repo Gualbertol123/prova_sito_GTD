@@ -1,0 +1,914 @@
+/* =============================================================================
+   The MUSIC tab (components/MusicTab.tsx): a dark music app inside the page —
+   sidebar, main view, now playing, and a player bar along the bottom. The
+   app's own palette (navy, gold play buttons, system blue), not a copy of any
+   other service's brand.
+   ========================================================================== */
+
+.mt {
+  --mt-bg: #070a14;
+  --mt-box: #10162a;
+  --mt-box-2: #182038;
+  --mt-hover: rgba(255, 255, 255, 0.07);
+  --mt-line: rgba(255, 255, 255, 0.08);
+  --mt-text: #f2f4f8;
+  --mt-text-2: #a7b0c4;
+  --mt-gold: #d4b47a;
+  --mt-blue: #0a84ff;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 300px;
+  grid-template-rows: minmax(0, 1fr) 84px;
+  grid-template-areas: "side main now" "bar bar bar";
+  gap: 8px;
+  /* --mt-top: where the tab starts (MusicTab measures it; the header may wrap). */
+  position: relative;
+  height: calc(100dvh - var(--mt-top, 170px) - 16px);
+  min-height: 420px;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--mt-bg);
+  color: var(--mt-text);
+  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+@media (min-height: 760px) { .mt { min-height: 560px; } }
+@media (max-width: 1180px) {
+  .mt { grid-template-columns: 240px minmax(0, 1fr); grid-template-areas: "side main" "bar bar"; }
+  /* "Coda" in the bar opens what is playing as a drawer over the main view.
+     A solid panel: no blur of its own. */
+  .mt-now { display: none; }
+  .mt.is-queue .mt-now {
+    display: block;
+    position: absolute;
+    z-index: 6;
+    top: 8px;
+    right: 8px;
+    bottom: 100px;
+    width: min(320px, calc(100% - 16px));
+    border-radius: 12px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--mt-line);
+  }
+  .mt-now__close { display: none; }
+  .mt.is-queue .mt-now__close { display: inline-grid; }
+  /* The bar's right group: its switches show the icons only (name in title / aria-label),
+     a shorter volume slider, so it never runs over the controls in the middle. */
+  .mt-bar .mp-mode button { font-size: 0; gap: 0; padding: 0 9px; }
+  .mt-bar .mp-mode button svg { font-size: 14px; }
+}
+@media (min-width: 1181px) { .mt-queuebtn { display: none !important; } }
+.mt button { color: inherit; }
+.mt button:disabled { opacity: 0.4; cursor: default; }
+
+.mt-box { background: var(--mt-box); border-radius: 12px; }
+.mt-side { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.mt-side > nav { padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.mt-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--mt-text-2) !important;
+  text-align: left;
+}
+.mt-nav span { width: 20px; text-align: center; font-size: 18px; }
+.mt-nav:hover, .mt-nav.is-on { color: var(--mt-text) !important; }
+.mt-nav.is-on { background: var(--mt-hover); }
+
+.mt-lib { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mt-lib__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 8px 18px;
+  font-weight: 700;
+  color: var(--mt-text-2);
+}
+.mt-lib__list { overflow-y: auto; padding: 0 8px 8px; }
+.mt-libitem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+.mt-libitem:hover { background: var(--mt-hover); }
+.mt-libitem.is-on { background: var(--mt-box-2); }
+.mt-libitem > span:last-child { min-width: 0; }
+.mt-libitem b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-libitem small { display: block; font-size: 12.5px; color: var(--mt-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+.mt-round {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--mt-text-2) !important;
+}
+.mt-round:hover { background: var(--mt-hover); color: var(--mt-text) !important; }
+
+.mt-avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.mt-mosaic { border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--mt-box-2); }
+.mt-mosaic--empty { display: inline-grid; place-items: center; color: var(--mt-text-2); font-size: 18px; }
+.mt-mosaic--grid { display: inline-grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.mt-mosaic--grid img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- Main ------------------------------------------------------------------- */
+.mt-main {
+  grid-area: main;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--mt-box);
+}
+.mt-page { padding: 0 24px 32px; }
+.mt-hero { margin: 0 -24px; padding: 28px 24px 22px; border-radius: 12px 12px 0 0; }
+.mt-hero h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; outline: none; }
+.mt-hero--artist { display: flex; align-items: flex-end; gap: 24px; padding: 48px 24px 24px; }
+.mt-hero--artist h1 { font-size: clamp(32px, 4.5vw, 64px); line-height: 1.05; margin: 6px 0 8px; }
+/* A long name: smaller, and two lines at most (the full name is in its title and the rename field). */
+.mt-hero--artist .mt-title--long { font-size: clamp(26px, 2.6vw, 40px); line-height: 1.12; }
+.mt-title__text, .mt-hero--artist h1.mt-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  padding-bottom: 0.08em;
+}
+.mt-hero--artist small { font-size: 13px; font-weight: 700; }
+.mt-hero--artist p { font-size: 14px; color: rgba(255, 255, 255, 0.85); }
+.mt-hero h1[contenteditable]:focus { box-shadow: 0 2px 0 rgba(255, 255, 255, 0.6); }
+
+.mt-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 6px; }
+.mt-qtile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  padding-right: 52px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.07);
+  text-align: left;
+  font-size: 14px;
+}
+.mt-qtile:hover { background: rgba(255, 255, 255, 0.13); }
+.mt-qtile b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-qtile .mt-avatar, .mt-qtile .mt-mosaic { border-radius: 0; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+.mt-qtile__art { width: 64px; height: 64px; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+
+.mt-h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; margin: 30px 0 14px; }
+.mt-hint { color: var(--mt-text-2); font-size: 14px; line-height: 1.5; }
+.mt-lib .mt-hint { padding: 8px 10px; font-size: 13px; }
+
+.mt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 0 -12px; }
+.mt-card { padding: 12px; border-radius: 10px; cursor: pointer; }
+.mt-card:hover { background: var(--mt-box-2); }
+.mt-card b { display: block; margin-top: 10px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-card small { display: block; color: var(--mt-text-2); font-size: 13px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-card__art { position: relative; aspect-ratio: 1; display: grid; place-items: center; }
+.mt-card__art > .mt-avatar, .mt-card__art > .mt-mosaic { width: 100% !important; height: 100% !important; }
+.mt-card__art .mt-mosaic { border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+
+/* The play button: gold, round. */
+.mt-play {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: var(--mt-gold);
+  color: #0a1931 !important;
+  font-size: 14px;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+.mt-play:hover:not(:disabled) { transform: scale(1.06); }
+.mt-play--big { width: 56px; height: 56px; font-size: 20px; }
+.mt-play--float {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 48px;
+  height: 48px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(8px);
+}
+.mt-card:hover .mt-play--float, .mt-play--float:focus-visible { opacity: 1; transform: none; }
+.mt-play--tile { position: absolute; right: 10px; width: 36px; height: 36px; opacity: 0; }
+.mt-qtile:hover .mt-play--tile, .mt-play--tile.is-on { opacity: 1; }
+
+.mt-actions { display: flex; align-items: center; gap: 16px; padding: 20px 0 8px; }
+.mt-ghost {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+.mt-ghost:hover { box-shadow: inset 0 0 0 1px #fff; }
+.mt-ghost.is-on { color: var(--mt-gold) !important; box-shadow: inset 0 0 0 1px var(--mt-gold); }
+.mt-ghost--danger { color: #ff6961 !important; box-shadow: inset 0 0 0 1px #ff6961; }
+
+/* Search */
+.mt-search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -24px;
+  padding: 16px 24px;
+  background: var(--mt-box);
+}
+.mt-search > span:first-child { font-size: 20px; color: var(--mt-text-2); }
+.mt .mt-search input {
+  flex: 1;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 24px;
+  border: 0 !important;
+  background: var(--mt-box-2) !important;
+  color: var(--mt-text) !important;
+  font-size: 16px;
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--mt-line);
+}
+.mt .mt-search input:focus { box-shadow: inset 0 0 0 2px #fff; }
+.mt-genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.mt-genre {
+  height: 100px;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: left;
+  font-size: 20px;
+  font-weight: 800;
+  align-content: start;
+  display: grid;
+}
+.mt-genre:hover { filter: brightness(1.1); }
+.mt-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--mt-text-2); border-top-color: transparent; animation: mt-spin 0.8s linear infinite; }
+.mt-spin--block { margin: 30px auto; width: 28px; height: 28px; }
+@keyframes mt-spin { to { transform: rotate(360deg); } }
+
+/* Track table */
+.mt-table { margin-top: 8px; }
+.mt-tr {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+.mt-tr:hover:not(.mt-tr--head) { background: var(--mt-hover); }
+.mt-tr--head {
+  min-height: 36px;
+  border-bottom: 1px solid var(--mt-line);
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mt-text-2);
+  border-radius: 0;
+}
+.mt-tr__n { position: relative; text-align: center; color: var(--mt-text-2); font-variant-numeric: tabular-nums; }
+/* The row's play icon: hidden, not removed (one click on the row plays too). */
+.mt-tr__play { position: absolute; inset: -8px 0; display: grid; place-items: center; font-size: 13px; opacity: 0; pointer-events: none; }
+.mt-tr:hover .mt-tr__play, .mt-tr:focus-visible .mt-tr__play { opacity: 1; pointer-events: auto; }
+.mt-tr:hover .mt-tr__num, .mt-tr:focus-visible .mt-tr__num { visibility: hidden; }
+.mt-tr:not(.mt-tr--head) { cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 56px; }
+.mt-tr.is-on .mt-tr__num, .mt-tr.is-on .mt-tr__title b { color: var(--mt-gold); }
+.mt-tr__title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mt-tr__title img { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+.mt-tr__title > span { min-width: 0; }
+.mt-tr__title b { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-tr__title small { display: block; color: var(--mt-text-2); font-size: 13px; margin-top: 2px; }
+.mt-tr__act { display: flex; align-items: center; gap: 2px; opacity: 0.6; }
+/* Remove sits apart from "+", so a slip doesn't take a song away from the team. */
+.mt-iconbtn--remove { margin-left: 10px; }
+.mt-tr:hover .mt-tr__act, .mt-tr__act:focus-within { opacity: 1; }
+
+.mt-iconbtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 16px;
+  color: var(--mt-text-2) !important;
+}
+.mt-iconbtn:hover:not(:disabled) { color: var(--mt-text) !important; background: var(--mt-hover); }
+.mt-iconbtn.is-on { color: var(--mt-gold) !important; }
+
+.mt-add { position: relative; }
+.mt-menu {
+  position: absolute;
+  right: 0;
+  top: 38px;
+  z-index: 20;
+  min-width: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  background: #222a44;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.mt-bar .mt-menu { top: auto; bottom: 40px; left: 0; right: auto; }
+.mt-menu__head { padding: 8px 10px 6px; font-size: 12px; font-weight: 700; color: var(--mt-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.mt-menu button { display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 6px; font-size: 14px; }
+.mt-menu button:hover:not(:disabled) { background: var(--mt-hover); }
+.mt-menu__new { border-top: 1px solid var(--mt-line) !important; margin-top: 4px; color: var(--mt-gold) !important; font-weight: 700; }
+
+/* ---- Now playing ---------------------------------------------------------- */
+.mt-now { grid-area: now; min-height: 0; }
+.mt-now__box { height: 100%; overflow-y: auto; padding: 16px; }
+.mt-now__head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 15px; margin-bottom: 14px; }
+/* Close is only for the drawer ("Coda", < 1181 px); the side column has none. */
+@media (min-width: 1181px) { .mt-now__close { display: none; } }
+.mt-now__cover, .mt-now__video { width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--mt-box-2); display: grid; place-items: center; }
+.mt-now__video { aspect-ratio: auto; min-height: 200px; height: 200px; background: #000; }
+.mt-now__cover img { width: 100%; height: 100%; object-fit: cover; }
+.mt-now__cover span { font-size: 48px; color: var(--mt-text-2); }
+.mt-now__title { margin-top: 14px; font-size: 20px; font-weight: 800; line-height: 1.25; }
+.mt-now__author { margin-top: 4px; color: var(--mt-text-2); font-size: 14px; }
+.mt-queue { display: flex; flex-direction: column; gap: 2px; }
+.mt-qitem { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 0; border-radius: 6px; }
+.mt-qitem__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 6px; text-align: left; }
+.mt-qitem .mt-more { opacity: 0; }
+.mt-qitem:hover .mt-more, .mt-qitem:focus-within .mt-more { opacity: 1; }
+.mt-qitem:hover { background: var(--mt-hover); }
+.mt-qitem img { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+.mt-qitem > span { min-width: 0; }
+.mt-qitem b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-qitem small { display: block; font-size: 12px; color: var(--mt-text-2); }
+
+/* ---- Player bar ----------------------------------------------------------- */
+.mt-bar {
+  grid-area: bar;
+  display: grid;
+  /* The right group takes what it needs; the song and the controls share the rest. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+}
+.mt-bar__song { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mt-bar__song img, .mt-bar__ph { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--mt-box-2); display: grid; place-items: center; color: var(--mt-text-2); }
+.mt-bar__song > span { min-width: 0; }
+.mt-bar__song b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-bar__song small { display: block; font-size: 12.5px; color: var(--mt-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-bar__center { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mt-bar__controls { display: flex; align-items: center; gap: 14px; }
+.mt-bar__controls .mt-play { width: 36px; height: 36px; background: #fff; }
+.mt-bar__right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.mt-bar__right > * { flex-shrink: 0; }
+.mt-bar .mt-iconbtn { flex-shrink: 0; }
+.mt-bar .mp-progress { width: 100%; max-width: 620px; }
+.mt-bar .mp-mode { margin-right: 6px; }
+
+.mt input[type="range"].mt-volume { width: 110px; }
+@media (max-width: 1180px) { .mt input[type="range"].mt-volume { width: 72px; } }
+.mt-img40 { width: 40px !important; height: 40px !important; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+.mt-bar__img { width: 56px !important; height: 56px !important; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+.mt-mosaic img, .mt-mosaic .mp-noimg { width: 100%; height: 100%; object-fit: cover; }
+.mt-mosaic__one { width: 100%; height: 100%; }
+.mt-now__cover .mp-noimg { font-size: 48px; }
+
+/* Import ------------------------------------------------------------------- */
+.mt-search--static { position: static; margin: 10px 0 0; padding: 0; background: none; }
+.mt-pill {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  color: var(--mt-text) !important;
+}
+.mt-pill:hover:not(:disabled) { box-shadow: inset 0 0 0 1px #fff; }
+.mt-pill--solid { background: var(--mt-gold) !important; color: #0a1931 !important; box-shadow: none; }
+.mt-pill--solid:hover:not(:disabled) { filter: brightness(1.08); box-shadow: none; }
+.mt-pill:disabled { opacity: 0.45; cursor: default; }
+.mt-link { color: var(--mt-text-2) !important; font-weight: 700; font-size: 13px; padding: 0; }
+.mt-link:hover { color: var(--mt-text) !important; text-decoration: underline; }
+.mt-page { position: relative; }
+/* "← Importa" sits in the top corner of the coloured header below it. */
+.mt-page > .mt-link:first-child { position: absolute; top: 16px; left: 24px; z-index: 1; color: rgba(255, 255, 255, 0.85) !important; }
+.mt-link:focus:not(:focus-visible) { outline: none; }
+.mt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mt-chip {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--mt-box-2) !important;
+  color: var(--mt-text) !important;
+}
+.mt-chip:hover { background: var(--mt-hover) !important; box-shadow: inset 0 0 0 1px var(--mt-line); }
+.mt-chip.is-on { background: var(--mt-text) !important; color: var(--mt-bg) !important; }
+/* YouTube playlist covers are 16:9: crop them square like an album. */
+.mt-card__img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+.mt-hero__img { width: 160px; height: 160px; flex: none; object-fit: cover; border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+/* The tab is dark in both appearances: keep its placeholders light. */
+html[data-skin] .mt input::placeholder { color: var(--mt-text-2) !important; opacity: 1; }
+/* A text link, not a raised button: no glass hover ring. */
+html[data-skin] .mt .mt-link { outline: none !important; box-shadow: none !important; background: none !important; }
+html[data-skin] .mt .mt-link:focus-visible { text-decoration: underline; }
+
+/* Home ------------------------------------------------------------------------ */
+.mt-h2row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 30px 0 14px; }
+.mt-h2row .mt-h2 { margin: 0; }
+.mt-qtile:disabled { opacity: 0.6; cursor: default; }
+.mt-qtile__img { width: 64px; height: 64px; object-fit: cover; flex-shrink: 0; }
+/* Trends: numbered songs in two columns */
+.mt-tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2px 18px; }
+.mt-trow { display: flex; align-items: center; gap: 10px; border-radius: 6px; padding: 0 6px 0 10px; }
+.mt-trow:hover { background: var(--mt-hover); }
+.mt-trow.is-on b { color: var(--mt-gold); }
+.mt-trow__n { width: 18px; text-align: right; font-size: 14px; color: var(--mt-text-2); font-variant-numeric: tabular-nums; flex: none; }
+.mt-trow__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 0; text-align: left; }
+.mt-trow__main > span { min-width: 0; }
+.mt-trow__main b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-trow__main small { display: block; font-size: 12.5px; color: var(--mt-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-trow .mt-radio { opacity: 0; }
+.mt-trow:hover .mt-radio, .mt-trow .mt-radio:focus-visible { opacity: 1; }
+/* 16:9 song cards (new music videos) */
+.mt-card__art--wide { aspect-ratio: 16 / 9; }
+.mt-card__img--round, .mt-hero__img--round { border-radius: 50% !important; }
+.mt-card__art span.mt-play--float { pointer-events: none; }
+
+/* Search suggestions */
+.mt-search { position: sticky; }
+.mt-sugs {
+  position: absolute;
+  left: 54px;
+  right: 24px;
+  top: calc(100% - 10px);
+  z-index: 5;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--mt-box-2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--mt-line);
+}
+.mt-sugs button { display: flex; gap: 12px; align-items: center; width: 100%; padding: 9px 12px; border-radius: 8px; font-size: 14.5px; text-align: left; color: var(--mt-text) !important; }
+.mt-sugs button:hover { background: var(--mt-hover); }
+.mt-sugs span { color: var(--mt-text-2); }
+
+/* Now playing: the Premium option at the bottom */
+.mt-now__fine { margin-top: 22px; padding-top: 6px; border-top: 1px solid var(--mt-line); }
+.mt-now__fine .mp-premium { color: var(--mt-text); }
+
+/* ---- Liquid Glass controls ---------------------------------------------------
+   Icon buttons are small glass lenses: a light film (gradient), a bright top
+   rim and a faint edge, all drawn with gradients and inset shadows. No
+   backdrop-filter here: these sit inside blurred panels, and nested blurs are
+   what drew the stray lines Chrome showed on hover. */
+.mt {
+  --gl-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  --gl-fill-hi: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.08));
+  --gl-rim: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.mi { display: block; flex: none; }
+.mt-iconbtn { background: transparent; transition: background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; }
+.mt-iconbtn:hover:not(:disabled) { background: var(--gl-fill-hi) !important; box-shadow: var(--gl-rim), 0 4px 12px rgba(0, 0, 0, 0.25); }
+.mt-bar__controls .mt-iconbtn, .mt-bar__right .mt-iconbtn { background: var(--gl-fill); box-shadow: var(--gl-rim); }
+.mt-iconbtn.is-on { box-shadow: var(--gl-rim), 0 0 0 1px rgba(212, 180, 122, 0.45); }
+/* The gold play button: a lens of gold glass with a sheen on top. */
+.mt-play {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, #f0d7a4 0%, #d4b47a 55%, #b38f55 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 4px rgba(120, 85, 30, 0.35), 0 6px 18px rgba(212, 180, 122, 0.35);
+}
+.mt-play:hover:not(:disabled) { filter: brightness(1.06); }
+.mt-play:disabled { opacity: 0.5; }
+.mt-play .mi { margin-left: 1px; }
+.mt-nav .mi { opacity: 0.85; }
+.mt-nav.is-on .mi { opacity: 1; }
+.mt-pill { display: inline-flex; align-items: center; gap: 8px; }
+.mt-pill:not(.mt-pill--solid) { background: var(--gl-fill) !important; box-shadow: var(--gl-rim); }
+.mt-ghost { display: inline-flex; align-items: center; gap: 6px; background: var(--gl-fill); }
+.mt-chip { display: inline-flex; align-items: center; gap: 6px; }
+.mt-link { display: inline-flex; align-items: center; gap: 6px; }
+.mt-search__icon { display: grid; color: var(--mt-text-2); }
+.mt-sugs button .mi { color: var(--mt-text-2); }
+.mt-glyph { color: #fff; }
+.mt-mosaic--empty, .mt-bar__ph, .mt-now__cover { color: var(--mt-text-2); }
+.mt-bar__ph { display: grid; place-items: center; background: var(--gl-fill); box-shadow: var(--gl-rim); }
+.mt-tr:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: -2px; }
+/* The "now playing" bars in the track number column */
+.mi-eq { color: var(--mt-gold); }
+
+/* Importa da Spotify ----------------------------------------------------------- */
+.mt-spotify {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  text-align: left;
+  color: #fff !important;
+  /* green glass */
+  background: radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(135deg, rgba(30, 215, 96, 0.9), rgba(16, 140, 70, 0.9)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 28px rgba(16, 140, 70, 0.35);
+  transition: filter 0.15s ease;
+}
+.mt-spotify:hover { filter: brightness(1.06); }
+.mt-spotify b { display: block; font-size: 16px; font-weight: 800; }
+.mt-spotify small { display: block; font-size: 13px; opacity: 0.9; margin-top: 2px; }
+.mt-spotify__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.mt-hero--spotify { background: linear-gradient(160deg, rgba(30, 215, 96, 0.55), rgba(16, 60, 40, 0.2) 70%, transparent); }
+.mt-spotify__big { display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #1ed760, #108c46); }
+.mt-progress { margin: 22px 0; }
+.mt-progress__label { font-size: 14px; color: var(--mt-text-2); margin-bottom: 8px; }
+.mt-progress__bar { height: 8px; border-radius: 4px; background: var(--mt-box-2); box-shadow: inset 0 0 0 1px var(--mt-line); overflow: hidden; }
+.mt-progress__bar span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #1ed760, #d4b47a); transition: width 0.3s ease; }
+.mt-missing { margin-top: 18px; color: var(--mt-text-2); font-size: 14px; }
+.mt-missing summary { cursor: pointer; font-weight: 700; color: var(--mt-text); }
+.mt-missing ul { margin: 8px 0 0 18px; list-style: disc; }
+.mt-missing li { margin: 3px 0; }
+
+/* ---- Wave 2: responsiveness, keyboard and feedback ---------------------------- */
+
+/* "Vai al player": shown only when focused from the keyboard. */
+.mt-skip {
+  position: absolute;
+  left: 16px;
+  top: 10px;
+  z-index: 10;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--mt-gold) !important;
+  color: #0a1931 !important;
+  /* Visually hidden until focused; still in the tab order, so Tab reaches it. */
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(50%);
+}
+.mt-skip:focus,
+.mt-skip:focus-visible { opacity: 1; pointer-events: auto; clip-path: none; }
+.mt-bar:focus { outline: none; }
+.mt-bar:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: -2px; border-radius: 12px; }
+
+/* The Spotify import still running ("12/34") on the sidebar's Import. */
+.mt-navchip {
+  margin-left: auto;
+  width: auto !important;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11.5px !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0a1931;
+  background: linear-gradient(90deg, #1ed760, #d4b47a);
+}
+
+/* Keyboard focus: one visible ring on cards, rows and list items. */
+.mt-card:focus-visible, .mt-trow__main:focus-visible, .mt-qitem__main:focus-visible, .mt-libitem:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline-offset: 2px;
+}
+.mt-card { position: relative; }
+
+/* "⋯": in rows and cards, shown on hover / focus; always there for the keyboard. */
+.mt-more { flex: none; }
+.mt-trow .mt-more { opacity: 0; }
+.mt-trow:hover .mt-more, .mt-trow:focus-within .mt-more { opacity: 1; }
+.mt-card__more { position: absolute; top: 6px; right: 6px; opacity: 0; transition: opacity 0.15s ease; }
+.mt-card:hover .mt-card__more, .mt-card:focus-within .mt-card__more { opacity: 1; }
+.mt-card__more .mt-iconbtn { color: #fff !important; background: rgba(10, 14, 28, 0.55); box-shadow: var(--gl-rim); }
+
+/* Play buttons with a loading ring (status from the player). */
+.mt-play--big, .mt-bar__controls .mt-play { position: relative; }
+.mt-play .mp-busy-ring { color: var(--mt-gold); }
+.mt-bar__controls .mt-play .mp-busy-ring { color: #fff; }
+.mt-play.is-busy { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 0 4px rgba(212, 180, 122, 0.25); }
+.mt-loading { display: inline-flex; align-items: center; gap: 6px; }
+
+/* The "+" menu, opened into <body> (outside .mt: its own colours). A solid
+   panel, no blur. */
+.mt-menu--float {
+  position: fixed;
+  right: auto;
+  z-index: 1002;
+  color: #f2f4f8;
+  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.mt-menu--float .mt-menu__head { color: #a7b0c4; }
+.mt-menu--float button { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: inherit; }
+.mt-menu--float button:hover:not(:disabled), .mt-menu--float button:focus-visible { background: rgba(255, 255, 255, 0.08); outline: none; }
+.mt-menu--float button:disabled { opacity: 0.5; cursor: default; }
+.mt-menu--float .mt-menu__new { justify-content: flex-start; border-top: 1px solid rgba(255, 255, 255, 0.08) !important; color: #d4b47a !important; }
+.mt-menu__name { display: flex; gap: 6px; padding: 6px 4px 2px; border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 4px; }
+.mt-menu__name input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 0 !important;
+  outline: none;
+  color: #f2f4f8 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+  font-size: 14px;
+}
+.mt-menu__name input:focus { box-shadow: inset 0 0 0 2px #fff; }
+.mt-menu--float .mt-menu__name button { display: inline-flex; width: auto; justify-content: center; padding: 0 12px; color: #0a1931 !important; }
+.mt-pill--sm { height: 30px; padding: 0 12px; font-size: 12.5px; }
+.mt-menu--float .mt-pill--solid { background: #d4b47a !important; }
+
+/* Errors: the message, Riprova, and YouTube's own search. */
+.mt-err { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0; font-size: 14px; color: var(--mt-text-2, #a7b0c4); }
+.mt-lib .mt-err { margin: 4px 8px 8px; font-size: 13px; }
+
+/* Search: the suggestion picked with the arrow keys, the spinner. */
+.mt-sugs button.is-active { background: var(--mt-hover); box-shadow: inset 0 0 0 1px var(--mt-line); }
+.mt-search__spin { color: var(--mt-text-2); flex: none; }
+.mt-h2--small { font-size: 16px; color: var(--mt-text-2); margin: 10px 0 4px; }
+
+/* The playlist's name: click it or the pencil to rename, in a text field. */
+.mt-hero__text { min-width: 0; }
+.mt-title { display: flex; align-items: center; gap: 10px; }
+.mt-title__text { cursor: text; border-radius: 6px; }
+.mt-title__text:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: rgba(255, 255, 255, 0.45); }
+.mt-title__edit { flex: none; color: rgba(255, 255, 255, 0.85) !important; background: var(--gl-fill) !important; box-shadow: var(--gl-rim); }
+
+/* A radio playlist (updated daily): the badge, "Stacca", the note under them. */
+.mt-radiobadge { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; }
+.mt-radiobadge__pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 14px;
+  font-size: 12.5px; font-weight: 600; color: #fff; background: var(--gl-fill); box-shadow: var(--gl-rim);
+}
+.mt-radiobadge__when { font-weight: 500; opacity: 0.85; }
+.mt-radiobadge__stop { height: 28px; font-size: 12.5px; color: #fff !important; }
+.mt-radiobadge__note { flex-basis: 100%; font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+.mt .mt-rename {
+  display: block;
+  width: min(100%, 640px);
+  margin: 6px 0 8px;
+  height: 64px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 0 !important;
+  outline: none;
+  font-size: clamp(26px, 3.5vw, 48px);
+  font-weight: 800;
+  color: #fff !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+}
+.mt-confirm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Spotify: ask again for the missing songs. */
+.mt-missing__retry { margin: 10px 0 4px; }
+
+/* Undo after a remove / delete: above the player's own toasts. */
+.mp-toasts.mt-undo { bottom: calc(160px + env(safe-area-inset-bottom)); }
+
+/* Volume (D13): a 24 px hit area around a 4 px track, the knob shown on
+   hover, focus and drag, and a focus ring. */
+.mt input[type="range"].mt-volume {
+  height: 24px;
+  background: transparent !important;
+}
+.mt input[type="range"].mt-volume::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255, 255, 255, 0.25) var(--p, 0%));
+}
+.mt input[type="range"].mt-volume::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); }
+.mt input[type="range"].mt-volume::-moz-range-progress { height: 4px; border-radius: 2px; background: #fff; }
+.mt input[type="range"].mt-volume::-webkit-slider-thumb { margin-top: -4px; }
+.mt input[type="range"].mt-volume:focus-visible::-webkit-slider-thumb,
+.mt input[type="range"].mt-volume:active::-webkit-slider-thumb { opacity: 1; }
+.mt input[type="range"].mt-volume:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.55); outline-offset: 2px; border-radius: 12px; }
+
+/* YouTube wants a tap (needsTap, music only): the caption under the frame on
+   the Now playing slot, and a callout just above the bar (it takes no room
+   from the song) that brings that slot into view. */
+.mt-bar { position: relative; }
+.mt-now__tap { margin-top: 8px; border-radius: 8px; box-shadow: none; }
+.mt-taphint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: absolute;
+  z-index: 7;
+  left: 12px;
+  bottom: calc(100% + 10px);
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 17px;
+  background: var(--mt-blue);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  color: #fff !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  animation: mt-tap-pulse 1.6s ease-in-out infinite;
+}
+.mt-taphint svg { flex-shrink: 0; }
+.mt-taphint:hover { filter: brightness(1.1); }
+.mt-taphint:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@keyframes mt-tap-pulse { 50% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(10, 132, 255, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .mt-taphint { animation: none; } }
+
+/* "Accedi con Spotify" / "Connesso a Spotify · Esci" under the link field (no blur of its own). */
+.mt-splogin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 8px; }
+p.mt-splogin { gap: 6px; font-size: 13px; }
+.mt-splogin .mt-hint { font-size: 13px; }
+.mt-splogin .mt-link { display: inline; }
+
+/* Search results header: the title and the sort control (components/MusicSearchSort.tsx) on one row when they fit. */
+.mt-reshead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 10px 0 8px; }
+.mt-reshead .mt-h2 { margin: 0; }
+
+/* ---- La mia libreria Spotify (components/SpotifyLibrary.tsx) -------------------
+   Same glass as the rest of the tab, no blur of its own (it sits inside the
+   blurred main panel). Spotify's mark is in Spotify green; every item carries
+   a small "da Spotify" label and an "Apri su Spotify" link (Spotify's rules). */
+.spl { --spl-green: #1ed760; --spl-on-mark: #0a1931; }
+.spl-hero { background: linear-gradient(180deg, rgba(30, 215, 96, 0.32), transparent); }
+.spl-hero__mark { display: grid; place-items: center; color: var(--spl-green); background: var(--gl-fill); box-shadow: var(--gl-rim); border-radius: 12px; }
+.spl-hero .mt-hero__img.spl-round { border-radius: 50%; }
+.spl-hero__attr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.spl-signin { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 18px; }
+.spl-signin p { margin: 0; color: var(--mt-text-2); }
+.spl-signin .mi, .spl-hero__attr .mi, .spl-from .mi, .spl-attrib .mi { color: var(--spl-green); }
+.spl-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; margin: 12px 0 0; font-size: 13px; }
+.spl-bar .mt-hint { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.spl-bar .mt-link { display: inline; }
+.spl-tabs { margin: 10px 0 16px; }
+.spl-body { min-height: 120px; }
+.spl-loading { display: grid; place-items: center; padding: 40px 0; color: var(--mt-text-2); }
+.spl-from {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mt-text-2);
+  background: var(--gl-fill);
+  box-shadow: var(--gl-rim);
+  white-space: nowrap;
+}
+.spl-open { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.spl-openicon { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--mt-text-2) !important; flex: none; }
+.spl-openicon:hover { color: var(--mt-text) !important; }
+.spl-card { display: flex; flex-direction: column; cursor: default; }
+.spl-card__main { display: block; width: 100%; text-align: left; color: inherit; background: none; padding: 0; cursor: pointer; border-radius: 8px; }
+.spl-card__main:focus-visible { outline: 2px solid var(--mt-gold); outline-offset: 4px; }
+.spl-card__img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+.spl-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+.spl-songs { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+.spl-row { gap: 8px; }
+.spl-row .mt-trow__main { cursor: default; }
+.spl-row .mt-img40 { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; flex: none; }
+.spl-row__time { width: 44px; text-align: right; font-size: 13px; color: var(--mt-text-2); font-variant-numeric: tabular-nums; flex: none; }
+.spl-more { margin: 4px 0 8px; display: inline-flex; align-items: center; gap: 6px; }
+.spl-import { display: inline-flex; align-items: center; gap: 6px; }
+.spl-meta { padding: 12px 14px; border-radius: 12px; background: var(--gl-fill); box-shadow: var(--gl-rim); }
+@media (max-width: 720px) {
+  .spl-row .spl-from, .spl-row__time { display: none; }
+}
+
+/* La mia libreria Spotify, review fixes: Spotify is credited in words only (no
+   imitation of its mark, so nothing is tinted to look like it), and a list's
+   import sits in its own panel, apart from Spotify's cover art. */
+.spl-hero__mark { color: var(--mt-text-2); }
+.spl-signin .mi, .spl-hero__attr .mi, .spl-from .mi, .spl-attrib .mi { color: inherit; }
+.spl-credit { font-weight: 700; letter-spacing: 0.01em; }
+.spl-importbox { margin: 18px 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--gl-fill); box-shadow: var(--gl-rim); }
+.spl-importbox .mt-actions { margin: 0; }
+.spl-importbox__note { margin: 8px 0 0; font-size: 12.5px; }
+
+/* ---- Sincronizza: imported playlists synced with their source (migration 022) ----
+   Inside the hero, as the radio badge: plain fills, no backdrop-filter. */
+.mt-syncbar { margin-top: 8px; }
+.mt-syncbar__auto { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: #fff; }
+.mt .mt-syncbar__btn { height: 28px; font-size: 12.5px; color: #fff; background: var(--gl-fill); box-shadow: var(--gl-rim); }
+.mt .mt-syncbar__btn:disabled { opacity: 1; cursor: progress; }
+.mt-syncbar__bar { position: relative; width: 120px; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, 0.22); }
+.mt-syncbar__bar > span { position: absolute; inset: 0 auto 0 0; background: #fff; transition: width 0.2s ease; }
+.mt-libitem__sync { display: inline-flex; vertical-align: -1px; margin-left: 6px; color: var(--mt-text-2); }
+.mt-syncmissing li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.mt-syncmissing__find { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .mt-syncbar__bar > span { transition: none; } }
+
+/* The player bar's icon buttons (volume) keep their round 34 px shape when
+   the bar runs short of room, instead of being squeezed into an oval. */
+.mt-bar .mt-iconbtn { flex-shrink: 0; }
+
+/* Linking a source to a playlist that has none (Sincronizza on old playlists). */
+.mt-linksrc { flex-wrap: wrap; align-items: center; gap: 8px; }
+.mt-linksrc__title { width: 100%; font-size: 13px; }
+.mt-linksrc__sugg { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.mt-linksrc__row { display: flex; gap: 8px; width: 100%; align-items: center; }
+.mt-linksrc__row .mt-input { flex: 1; min-width: 0; }
+
+/* "Trova le sorgenti" under the library list. */
+.mt-findsrc { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+/* A short window: the playlists keep some room and "Trova le sorgenti" scrolls
+   inside the box instead of spilling over the player bar. */
+.mt-lib { overflow: hidden; }
+.mt-lib__list { flex: 1 1 auto; min-height: 96px; }
+.mt-lib > .mt-findsrc { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.mt-findsrc__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; font-size: 12px; }
+.mt-findsrc__row { display: flex; gap: 8px; align-items: center; }
+
+/* Importa: a link that is not a playlist reads as an error, tied to its field. */
+.mt .mp-note[role="alert"] { color: #ff8a8a; font-weight: 600; }
+.mt .mt-search input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px #ff6b6b; }
+/* La mia libreria Spotify, signed out: what happens when you sign in. */
+.spl-signin p.spl-signin__note { font-size: 12.5px; max-width: 46ch; }
+
+/* ---- One-click imports and the check (components/SpotifyCheck.tsx) ---------------
+   Same glass as the import panel: plain fills, no blur of their own. */
+.oc-all { display: inline-flex; align-items: center; gap: 6px; }
+.oc-box { margin: 18px 0 14px; padding: 14px 16px; border-radius: 14px; background: var(--gl-fill); box-shadow: var(--gl-rim); }
+.oc-box__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.oc-box__row .mt-hint { margin: 0; font-size: 13px; max-width: 62ch; }
+.oc-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0; }
+.oc-progress .mt-progress { flex: 1 1 260px; margin: 0; }
+.oc-progress__label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mt-text-2); }
+.oc-progress__name { color: var(--mt-text); font-weight: 600; }
+.oc-check { margin: 4px 0 22px; padding: 14px 16px; border-radius: 14px; background: var(--gl-fill); box-shadow: var(--gl-rim); }
+.oc-check__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.oc-check__head .mt-h2 { margin: 0; }
+.oc-sum { display: flex; align-items: center; gap: 6px; margin: 10px 0 8px; font-weight: 700; font-size: 14.5px; color: var(--mt-text); }
+.oc-sum.is-ok { color: #3ddc84; }
+.oc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 420px; overflow: auto; }
+.oc-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; }
+.oc-row:hover { background: rgba(255, 255, 255, 0.04); }
+.oc-row__icon { display: inline-grid; place-items: center; width: 24px; flex: none; color: var(--mt-text-2); }
+.oc-row.is-added .oc-row__icon { color: #3ddc84; }
+.oc-row.is-incomplete .oc-row__icon { color: #f5c451; }
+.oc-row.is-error .oc-row__icon { color: #ff8a8a; }
+.oc-row__main { flex: 1; min-width: 0; }
+.oc-row__name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.oc-row__main small { display: block; font-size: 12.5px; color: var(--mt-text-2); margin-top: 1px; }
+.oc-row__state { font-weight: 600; color: var(--mt-text); }
+.oc-row.is-error .oc-row__state { color: #ff8a8a; }
+.oc-row__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: none; }
+.oc-row__acts .mt-pill { display: inline-flex; align-items: center; gap: 5px; }
+.oc-note, .oc-credit { margin: 10px 0 0; font-size: 12.5px; }
+.oc-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -4px 0 12px; }
+.oc-link .mt-hint { margin: 0; font-size: 13px; }
+.oc-one { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 720px) {
+  .oc-row { flex-wrap: wrap; }
+  .oc-row__acts { width: 100%; justify-content: flex-start; padding-left: 34px; }
+}
+/* aria-disabled (kept focusable while an import runs) looks like disabled. */
+.mt .mt-pill[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.mt .mt-pill[aria-disabled="true"]:hover { box-shadow: none; }
+.oc-wait { display: block; margin: 4px 0 0; font-size: 13px; }
